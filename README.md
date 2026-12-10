@@ -1,0 +1,53 @@
+# Dashboard Interativo de Geo-Dados (Open-Meteo)
+
+IEI 2026 — Universidade de Aveiro | Projeto 02, **Tema 2**: Dashboard web em Docker Compose para visualização de dados meteorológicos e de qualidade do ar (API **Open-Meteo**) num mapa interativo.
+
+> **Estado**: Estrutura base inicializada; os serviços estão a ser desenvolvidos de forma incremental por *feature branches* e Pull Requests.
+
+## Arquitetura
+
+- **Backend (`backend/`)**: `Python` + `FastAPI` + `Pandas` — consulta a API Open-Meteo, limpa registos inválidos/em falta, mantém cache JSON num volume Docker e expõe `/api/health`, `/api/data` (com filtros) e `/api/stats`.
+- **Frontend (`frontend/`)**: `Nginx` (Reverse Proxy para `/api/`) + `HTML5`/`CSS3`/`JS` + `Leaflet` (`MarkerCluster`) + `Chart.js`.
+- **Qualidade**: *Healthchecks* no `docker-compose.yml` e testes automatizados com `pytest`.
+
+## Estrutura do Repositório
+
+```text
+iei-2026-p2-tp04-g6/
+├── backend/            # API FastAPI, limpeza Pandas, cache JSON e testes pytest
+├── frontend/           # Interface Leaflet/Chart.js e Reverse Proxy Nginx
+├── report/             # Fonte do relatório (Markdown/LaTeX) e PDF final
+├── docker-compose.yml  # Orquestração dos serviços, volume e healthchecks
+├── AGENTS.md           # Contexto do projeto, convenções e regras de IA
+├── LICENSE             # Licença MIT
+└── README.md           # Documentação e instruções de execução
+```
+
+## Como Executar
+
+1. Clonar o repositório:
+   ```bash
+   git clone git@github.com:diogo-c-santos/iei-2026-p2-tp04-g6.git
+   cd iei-2026-p2-tp04-g6
+   ```
+2. Iniciar os contentores (quando os serviços estiverem implementados):
+   ```bash
+   docker compose up --build
+   ```
+3. Abrir `http://localhost:8080` (API em `http://localhost:8080/api/data`).
+4. Correr testes do backend:
+   ```bash
+   docker compose exec backend pytest
+   ```
+
+## Equipa (TP04 — Grupo 6)
+
+| Nome | NMec | GitHub |
+| :--- | :--- | :--- |
+| Diogo Santos | 139990 | [@diogo-c-santos](https://github.com/diogo-c-santos) |
+| Tomás Ribeiro | 140400 | [@tomasribeiro23](https://github.com/tomasribeiro23) |
+| Jorge Amaral | 141247 | [@Jorgetamaral08](https://github.com/Jorgetamaral08) |
+
+---
+
+Regras de desenvolvimento e IA em [`AGENTS.md`](./AGENTS.md) | Licença [`MIT`](./LICENSE).
