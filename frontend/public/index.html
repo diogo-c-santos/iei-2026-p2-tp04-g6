@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Interativo de Geo-Dados — IEI 2026</title>
+</head>
+<body>
+  <main>
+    <h1>Dashboard Interativo de Geo-Dados — IEI 2026</h1>
+    <p>Estado da API via Reverse Proxy Nginx (<code>/api/health</code>):</p>
+    <pre id="health-status">A verificar...</pre>
+  </main>
+
+  <script>
+    async function checkHealth() {
+      const output = document.getElementById("health-status");
+      try {
+        const response = await fetch("/api/health");
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const data = await response.json();
+        output.textContent = JSON.stringify(data, null, 2);
+      } catch (error) {
+        output.textContent = `Erro ao contactar API: ${error.message}`;
+      }
+    }
+
+    checkHealth();
+  </script>
+</body>
+</html>

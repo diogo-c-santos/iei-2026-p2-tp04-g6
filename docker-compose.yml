@@ -1,0 +1,46 @@
+services:
+  backend:
+    build: ./backend
+    container_name: iei-geo-backend
+    environment:
+      CACHE_DIR: /data/cache
+      CACHE_TTL_SECONDS: "600"
+      ALLOWED_ORIGINS: http://localhost:8080
+    volumes:
+      - geo_cache:/data/cache
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - geo_net
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: iei-geo-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/nginx-health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - geo_net
+    restart: unless-stopped
+
+volumes:
+  geo_cache:
+
+networks:
+  geo_net:
+    driver: bridge
