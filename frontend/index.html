@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GeoAr — Dashboard de Qualidade do Ar</title>
+
+  <!-- CSS do Leaflet e do MarkerCluster -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+
+  <!-- O teu CSS vem sempre em último -->
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a href="#conteudo-principal" class="skip-link">Saltar para o conteúdo principal</a>
+
+  <header class="site-header">
+    <h1>Dashboard Interativo — Qualidade do Ar</h1>
+    <p class="subtitle">Monitorização georreferenciada e análise estatística em Portugal</p>
+  </header>
+    <main id="conteudo-principal" class="container">
+    <section class="filters-bar" aria-label="Filtros de pesquisa">
+      <div class="filter-group">
+        <label for="filtro-regiao">Região</label>
+        <select id="filtro-regiao" name="regiao">
+          <option value="">Todas as regiões</option>
+          <option value="Norte">Norte</option>
+          <option value="Centro">Centro</option>
+          <option value="Lisboa e Vale do Tejo">Lisboa e Vale do Tejo</option>
+          <option value="Alentejo">Alentejo</option>
+          <option value="Algarve">Algarve</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="filtro-qualidade">Qualidade do Ar</label>
+        <select id="filtro-qualidade" name="qualidade">
+          <option value="">Todos os níveis</option>
+          <option value="Boa">Boa</option>
+          <option value="Moderada">Moderada</option>
+          <option value="Fraca">Fraca</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="tipo-metrica">Vista do Gráfico</label>
+        <select id="tipo-metrica" name="metrica">
+          <option value="media_regiao">Concentração Média por Região</option>
+          <option value="contagem_qualidade">Estações por Qualidade do Ar</option>
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button type="button" id="btn-limpar" class="btn-secondary">Limpar filtros</button>
+      </div>
+
+      <!-- Anúncio automático para leitores de ecrã quando os filtros mudam -->
+      <div id="estado-filtro" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+    </section>
+
+    <!-- Mensagem de erro caso a API falhe (começa escondida com hidden) -->
+    <div id="alerta-erro" class="error-banner" role="alert" hidden></div>
+        <section class="kpi-grid" aria-label="Indicadores resumo">
+      <article class="kpi-card">
+        <h2>Estações Visíveis</h2>
+        <p id="kpi-total" class="kpi-value">—</p>
+      </article>
+      <article class="kpi-card">
+        <h2>Concentração Média</h2>
+        <p id="kpi-media" class="kpi-value">—</p>
+      </article>
+      <article class="kpi-card">
+        <h2>Valor Máximo</h2>
+        <p id="kpi-max" class="kpi-value">—</p>
+      </article>
+    </section>
+        <div class="dashboard-grid">
+      <!-- Lado Esquerdo: Mapa Leaflet -->
+      <section class="card map-section" aria-labelledby="titulo-mapa">
+        <div class="card-header">
+          <h2 id="titulo-mapa">Mapa de Estações</h2>
+          <ul class="map-legend" aria-label="Legenda da qualidade do ar">
+            <li><span class="dot dot-boa" aria-hidden="true"></span> Boa</li>
+            <li><span class="dot dot-moderada" aria-hidden="true"></span> Moderada</li>
+            <li><span class="dot dot-fraca" aria-hidden="true"></span> Fraca</li>
+          </ul>
+        </div>
+        <div id="map" role="region" aria-label="Mapa interativo de estações de qualidade do ar"></div>
+      </section>
+
+      <!-- Lado Direito: Gráfico Chart.js + Tabela Alternativa -->
+      <aside class="card chart-section" aria-labelledby="titulo-grafico">
+        <h2 id="titulo-grafico">Análise Estatística</h2>
+
+        <p id="chart-empty" class="empty-msg" hidden>
+          Nenhuma estação encontrada para os filtros selecionados.
+        </p>
+
+        <div class="chart-wrapper">
+          <canvas
+            id="statsChart"
+            role="img"
+            aria-label="Gráfico estatístico da qualidade do ar">
+          </canvas>
+        </div>
+
+        <details class="accessible-table-details">
+          <summary>Ver dados do gráfico em tabela</summary>
+          <div class="table-scroll">
+            <table>
+              <caption class="sr-only">Dados agregados representados no gráfico</caption>
+              <thead>
+                <tr>
+                  <th scope="col" id="th-grupo">Grupo</th>
+                  <th scope="col">Estações</th>
+                  <th scope="col">Média</th>
+                </tr>
+              </thead>
+              <tbody id="tabela-acessivel-body"></tbody>
+            </table>
+          </div>
+        </details>
+      </aside>
+    </div>
+  </main>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+  <script src="js/map.js"></script>
+  <script src="js/chart.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
