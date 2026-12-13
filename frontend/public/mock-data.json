@@ -1,0 +1,16 @@
+{
+  "source": "mock-local",
+  "fetched_at_iso": "2026-12-13T21:00:00+00:00",
+  "count": 8,
+  "total_available": 8,
+  "records": [
+    { "id": "porto", "name": "Porto", "region": "Norte", "lat": 41.1579, "lon": -8.6291, "temperature_c": 13.4, "humidity_pct": 72, "wind_speed_kmh": 14.0, "precipitation_mm": 1.2, "weather_code": 61, "weather_label": "Chuva", "european_aqi": 48, "air_quality_category": "Moderada", "pm2_5": 14.8, "pm10": 21.5, "observed_at": "2026-12-13T21:00" },
+    { "id": "braga", "name": "Braga", "region": "Norte", "lat": 41.5454, "lon": -8.4265, "temperature_c": 12.8, "humidity_pct": 76, "wind_speed_kmh": 11.5, "precipitation_mm": 0.6, "weather_code": 3, "weather_label": "Nublado", "european_aqi": 34, "air_quality_category": "Boa", "pm2_5": 9.1, "pm10": 15.0, "observed_at": "2026-12-13T21:00" },
+    { "id": "aveiro", "name": "Aveiro", "region": "Centro", "lat": 40.6405, "lon": -8.6538, "temperature_c": 15.1, "humidity_pct": 64, "wind_speed_kmh": 10.2, "precipitation_mm": 0.0, "weather_code": 1, "weather_label": "Maioritariamente limpo", "european_aqi": 29, "air_quality_category": "Boa", "pm2_5": 8.2, "pm10": 12.1, "observed_at": "2026-12-13T21:00" },
+    { "id": "coimbra", "name": "Coimbra", "region": "Centro", "lat": 40.2033, "lon": -8.4103, "temperature_c": 15.6, "humidity_pct": 61, "wind_speed_kmh": 9.0, "precipitation_mm": 0.0, "weather_code": 0, "weather_label": "Céu limpo", "european_aqi": 35, "air_quality_category": "Boa", "pm2_5": 10.0, "pm10": 16.4, "observed_at": "2026-12-13T21:00" },
+    { "id": "lisboa", "name": "Lisboa", "region": "Lisboa", "lat": 38.7223, "lon": -9.1393, "temperature_c": 17.2, "humidity_pct": 55, "wind_speed_kmh": 8.5, "precipitation_mm": 0.0, "weather_code": 2, "weather_label": "Parcialmente nublado", "european_aqi": 68, "air_quality_category": "Fraca", "pm2_5": 23.4, "pm10": 34.8, "observed_at": "2026-12-13T21:00" },
+    { "id": "evora", "name": "Évora", "region": "Alentejo", "lat": 38.5714, "lon": -7.9135, "temperature_c": 16.0, "humidity_pct": 52, "wind_speed_kmh": 7.8, "precipitation_mm": 0.0, "weather_code": 0, "weather_label": "Céu limpo", "european_aqi": 24, "air_quality_category": "Boa", "pm2_5": 6.5, "pm10": 11.2, "observed_at": "2026-12-13T21:00" },
+    { "id": "faro", "name": "Faro", "region": "Algarve", "lat": 37.0194, "lon": -7.9322, "temperature_c": 18.5, "humidity_pct": 58, "wind_speed_kmh": 12.0, "precipitation_mm": 0.0, "weather_code": 0, "weather_label": "Céu limpo", "european_aqi": 31, "air_quality_category": "Boa", "pm2_5": 7.9, "pm10": 14.3, "observed_at": "2026-12-13T21:00" },
+    { "id": "funchal", "name": "Funchal", "region": "Ilhas", "lat": 32.6669, "lon": -16.9241, "temperature_c": 20.4, "humidity_pct": 65, "wind_speed_kmh": 13.2, "precipitation_mm": 0.0, "weather_code": 1, "weather_label": "Maioritariamente limpo", "european_aqi": 22, "air_quality_category": "Boa", "pm2_5": 5.8, "pm10": 10.1, "observed_at": "2026-12-13T21:00" }
+  ]
+}

@@ -1,9 +1,0 @@
-[
-  { "id": 1, "nome": "Aveiro Centro", "regiao": "Centro", "qualidade": "Boa", "poluente": "PM10", "valor": 16.2, "unidade": "µg/m³", "lat": 40.6405, "lon": -8.6538 },
-  { "id": 2, "nome": "Ílhavo", "regiao": "Centro", "qualidade": "Boa", "poluente": "PM10", "valor": 18.0, "unidade": "µg/m³", "lat": 40.6012, "lon": -8.6681 },
-  { "id": 3, "nome": "Porto Antas", "regiao": "Norte", "qualidade": "Moderada", "poluente": "PM10", "valor": 31.8, "unidade": "µg/m³", "lat": 41.1621, "lon": -8.5919 },
-  { "id": 4, "nome": "Matosinhos", "regiao": "Norte", "qualidade": "Moderada", "poluente": "PM10", "valor": 28.4, "unidade": "µg/m³", "lat": 41.1844, "lon": -8.6963 },
-  { "id": 5, "nome": "Lisboa Av. Liberdade", "regiao": "Lisboa e Vale do Tejo", "qualidade": "Fraca", "poluente": "PM10", "valor": 54.0, "unidade": "µg/m³", "lat": 38.7203, "lon": -9.1458 },
-  { "id": 6, "nome": "Évora Verney", "regiao": "Alentejo", "qualidade": "Boa", "poluente": "PM10", "valor": 14.5, "unidade": "µg/m³", "lat": 38.5714, "lon": -7.9093 },
-  { "id": 7, "nome": "Faro Joaquim Magalhães", "regiao": "Algarve", "qualidade": "Boa", "poluente": "PM10", "valor": 19.1, "unidade": "µg/m³", "lat": 37.0194, "lon": -7.9304 }
-]
