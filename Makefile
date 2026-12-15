@@ -1,7 +1,7 @@
 .PHONY: report clean-report up down test
 
 report:
-	docker run --rm -v "$(CURDIR)/report:/data" -w /data pandoc/latex:latest \
+	docker run --rm --platform linux/amd64 -v "$(CURDIR)/report:/data" -w /data pandoc/latex:latest \
 		relatorio.md -o relatorio.pdf \
 		--from=markdown \
 		--toc \
