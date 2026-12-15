@@ -39,6 +39,10 @@ iei-2026-p2-tp04-g6/
    ```bash
    docker compose exec backend pytest
    ```
+5. Compilar o relatório técnico em PDF (`report/relatorio.pdf`):
+   ```bash
+   make report
+   ```
 
 ## Equipa (TP04 — Grupo 6)
 
@@ -46,7 +50,6 @@ iei-2026-p2-tp04-g6/
 | :--- | :--- | :--- |
 | Diogo Santos | 139990 | [@diogo-c-santos](https://github.com/diogo-c-santos) |
 | Tomás Ribeiro | 140400 | [@tomasribeiro23](https://github.com/tomasribeiro23) |
-| Jorge Amaral | 141247 | [@Jorgetamaral08](https://github.com/Jorgetamaral08) |
 
 ---
 
