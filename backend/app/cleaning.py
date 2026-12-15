@@ -39,8 +39,10 @@ _NUMERIC_COLUMNS = [
 
 def _safe_median(series: pd.Series, default: float = 0.0) -> float:
     """Return column median or default when all values are missing."""
-    median = series.median()
-    return float(median) if pd.notna(median) else default
+    non_null = series.dropna()
+    if non_null.empty:
+        return default
+    return float(non_null.median())
 
 
 def _to_optional_float(value: Any, decimals: int = 1) -> float | None:
