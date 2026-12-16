@@ -11,7 +11,7 @@ date: "Dezembro de 2026"
 
 A monitorização de variáveis meteorológicas e de qualidade do ar tem impacto direto no planeamento urbano, na mobilidade e na saúde pública. Embora existam dados abertos disponíveis em tempo real, a sua consulta em bruto através de múltiplos pedidos a APIs externas dificulta a análise comparativa entre regiões.
 
-Este projeto, desenvolvido no âmbito da unidade curricular de Introdução à Engenharia Informática (IEI) da Universidade de Aveiro, implementa o **Tema 2 (Dashboard Interativo de Geo-Dados)**. O objetivo principal é disponibilizar uma aplicação web contentorizada em **Docker Compose** que recolhe, limpa e apresenta dados georreferenciados de meteorologia e qualidade do ar para **20 localidades portuguesas** (as 18 capitais de distrito de Portugal Continental, Funchal e Ponta Delgada), agrupadas em seis regiões (`Norte`, `Centro`, `Lisboa`, `Alentejo`, `Algarve` e `Ilhas`).
+Este projeto, desenvolvido no âmbito da unidade curricular de Introdução à Engenharia Informática (IEI) da Universidade de Aveiro (Turma `TP04`, Grupo `6` / `g6`), implementa o **Tema 2 (Dashboard Interativo de Geo-Dados)**. O objetivo principal é disponibilizar uma aplicação web contentorizada em **Docker Compose** que recolhe, limpa e apresenta dados georreferenciados de meteorologia e qualidade do ar para **20 localidades portuguesas** (as 18 capitais de distrito de Portugal Continental, Funchal e Ponta Delgada), agrupadas em seis regiões (`Norte`, `Centro`, `Lisboa`, `Alentejo`, `Algarve` e `Ilhas`).
 
 As principais tecnologias utilizadas são:
 
@@ -58,32 +58,34 @@ Os dois serviços incluem `healthchecks` no `docker-compose.yml` (`/api/health` 
 A API REST expõe três *endpoints*:
 
 - `GET /api/health`: devolve o estado do serviço e metadados da cache (`exists`, `fresh`, `age_seconds`, `records_count`).
-- `GET /api/data`: devolve os registos limpos com suporte para filtragem dinâmica por `region`, `air_quality`, pesquisa textual (`search`) e atualização forçada (`refresh=true`).
-- `GET /api/stats`: devolve estatísticas globais (média, mínimo e máximo de temperatura; distribuição por categoria de qualidade do ar) e agregações por região para o gráfico.
+- `GET /api/data`: devolve os registos limpos com suporte para filtragem dinâmica por `region`, `air_quality`, pesquisa textual (`search`) e atualização forçada (`refresh=true`), bem como `available_regions` para sincronização dos filtros na UI.
+- `GET /api/stats`: devolve estatísticas globais (`total_locations`, média/mínimo/máximo de temperatura, `global_avg_european_aqi` e distribuição de qualidade do ar) e agregações por região (`by_region`), suportando os mesmos parâmetros (`region`, `air_quality`, `search`, `refresh`) e alimentando diretamente os cartões KPI e o gráfico `Chart.js` no frontend.
 
 ## 2.2 Justificação das Decisões Técnicas
 
-1. **Nginx como Reverse Proxy e CORS restrito**: ao unificar `/` e `/api/` na mesma origem (`http://localhost:8080`), o navegador não necessita de pedidos *cross-origin*, eliminando erros de CORS em produção local. Adicionalmente, no FastAPI (`main.py`), `CORSMiddleware` foi restringido à variável `ALLOWED_ORIGINS` (por omissão `http://localhost:8080`), evitando o uso permissivo de `*`.
-2. **Limpeza e validação de dados com Pandas (`cleaning.py`)**: os dados recolhidos passam por conversão numérica segura (`pd.to_numeric`), validação de coordenadas geográficas (`lat` em `[-90, 90]`, `lon` em `[-180, 180]`), remoção de registos sem temperatura ou com `id` duplicado, e imputação de valores opcionais em falta (`precipitation_mm`, `wind_speed_kmh`, `humidity_pct`) sem gerar `NaN` inválidos em JSON.
-3. **Cache JSON atómica com TTL e *fallback***: a escrita em disco (`services.py`) utiliza um ficheiro temporário seguido de `os.replace`, prevenindo leituras corrompidas. Se a API Open-Meteo falhar (`httpx.HTTPError`), o sistema recorre automaticamente à última cache válida disponível (*stale-cache*), devolvendo HTTP `503` apenas se não existir qualquer cache local.
-4. **Acessibilidade e responsividade no Frontend**: a interface utiliza HTML5 semântico, *skip link*, anúncios `aria-live`, paleta de cores *Okabe-Ito* segura para daltonismo com diferenciação por forma nos marcadores, adaptação automática a ecrãs móveis/desktop (`ResizeObserver` no mapa) e tabela alternativa em `<details>` para leitura dos dados do gráfico.
+1. **Nginx como Reverse Proxy e CORS restrito**: ao unificar `/` e `/api/` na mesma origem (`http://localhost:8080`), o navegador evita pedidos *cross-origin*. Adicionalmente, no FastAPI (`main.py`), `CORSMiddleware` foi restringido à variável `ALLOWED_ORIGINS` (`http://localhost:8080`), e `frontend/.dockerignore` exclui `mock-data.json` da imagem de produção.
+2. **Limpeza e validação de dados com Pandas (`cleaning.py`)**: os dados passam por conversão numérica segura (`pd.to_numeric`), validação de coordenadas (`lat` em `[-90, 90]`, `lon` em `[-180, 180]`), remoção de registos sem temperatura ou com `id` duplicado, e imputação segura de valores opcionais (mantendo `humidity_pct` como `None` quando todos os valores faltam, evitando um valor fisicamente implausível de `0%`, e sem gerar `NaN` em JSON).
+3. **Cache JSON atómica com `threading.Lock` e *fallback***: a escrita em disco (`services.py`) usa `tempfile.mkstemp` seguido de `os.replace`, protegida por um `threading.Lock` (*double-checked locking*) para impedir chamadas duplicadas à Open-Meteo em pedidos concorrentes quando o TTL expira. Em falha de rede (`httpx.HTTPError`), recorre à última cache válida (*stale-cache*), devolvendo HTTP `503` apenas sem cache local.
+4. **Segurança, acessibilidade e responsividade no Frontend**: popups Leaflet são construídos com `document.createElement` e `textContent` (prevenção de XSS); a interface adota HTML5 semântico, *skip link*, `aria-live`, paleta *Okabe-Ito* com diferenciação por forma nos marcadores, `fitBounds` incluindo Portugal Continental e Ilhas (20 marcadores visíveis), `ResizeObserver` no mapa, botão *Atualizar dados* (`?refresh=true`) e tabela alternativa em `<details>`.
 
 # 3. Testes e Resultados
 
 ## 3.1 Demonstração Visual da Aplicação
 
-Após o arranque completo com `docker compose up -d --build --wait`, a aplicação ficou acessível em `http://localhost:8080`, exibindo as 20 localidades agrupadas por proximidade no mapa Leaflet (`MarkerCluster`), os cartões KPI sincronizados (20 localidades visíveis, temperatura média global de `12.1 °C` e AQI europeu médio de `27.4`) e o gráfico comparativo por região em `Chart.js`.
+Após o arranque com `docker compose up -d --build --wait`, a aplicação em `http://localhost:8080` apresenta todas as **20 localidades** (incluindo Funchal e Ponta Delgada) agrupadas por proximidade no mapa Leaflet (`MarkerCluster`), os cartões KPI alimentados por `/api/stats` (`20` localidades visíveis, temperatura média de `12.7 °C` e AQI europeu médio de `26.1`), o botão **Atualizar dados** e o gráfico comparativo por região em `Chart.js`.
 
-![Dashboard Interativo em execução via Docker Compose](img/dashboard.png){ width=95% }
+![Dashboard Interativo em execução via Docker Compose (Portugal Continental e Ilhas)](img/dashboard.png){ width=95% }
 
-## 3.2 Exemplos de Respostas da API
+## 3.2 Exemplos de Respostas da API (Excertos Resumidos)
 
-A consulta filtrada para a região Centro (`GET /api/data?region=Centro`) devolveu 6 localidades limpas a partir da cache em volume:
+Os blocos abaixo representam **excertos resumidos** das respostas JSON reais obtidas via Reverse Proxy Nginx (apenas 1 registo/região incluído por brevidade, omitindo metadados auxiliares como `filters`, `weather_code` e `observed_at`):
+
+Consulta filtrada para a região Centro (`GET /api/data?region=Centro`, 6 registos no total):
 
 ```json
 {
   "source": "cache",
-  "fetched_at_iso": "2026-12-16T11:47:04.468511+00:00",
+  "fetched_at_iso": "2026-12-16T12:14:00+00:00",
   "count": 6,
   "total_available": 20,
   "available_regions": ["Alentejo", "Algarve", "Centro", "Ilhas", "Lisboa", "Norte"],
@@ -100,33 +102,32 @@ A consulta filtrada para a região Centro (`GET /api/data?region=Centro`) devolv
       "precipitation_mm": 0.8,
       "weather_label": "Chuva",
       "european_aqi": 26,
-      "air_quality_category": "Boa",
-      "pm2_5": 7.9,
-      "pm10": 10.3
+      "air_quality_category": "Boa"
     }
   ]
 }
 ```
 
-O *endpoint* de estatísticas (`GET /api/stats`) calcula os agregados globais e por região em Pandas:
+Agregação estatística global e por região (`GET /api/stats`, 6 regiões no total):
 
 ```json
 {
   "source": "cache",
   "total_locations": 20,
-  "global_avg_temperature_c": 12.1,
+  "global_avg_temperature_c": 12.7,
   "global_min_temperature_c": 3.0,
   "global_max_temperature_c": 18.4,
+  "global_avg_european_aqi": 26.1,
   "air_quality_distribution": { "Boa": 20 },
   "by_region": [
     {
-      "region": "Alentejo",
-      "count": 3,
-      "avg_temperature_c": 12.2,
-      "min_temperature_c": 10.4,
-      "max_temperature_c": 13.4,
-      "avg_humidity_pct": 89.3,
-      "avg_european_aqi": 29.7
+      "region": "Centro",
+      "count": 6,
+      "avg_temperature_c": 10.8,
+      "min_temperature_c": 5.3,
+      "max_temperature_c": 14.6,
+      "avg_humidity_pct": 87.3,
+      "avg_european_aqi": 25.5
     }
   ]
 }
@@ -134,12 +135,12 @@ O *endpoint* de estatísticas (`GET /api/stats`) calcula os agregados globais e 
 
 ## 3.3 Testes Automatizados (`pytest`)
 
-Foram implementados 8 testes unitários e de integração em `backend/tests/test_cleaning.py` e `backend/tests/test_api.py` utilizando `TestClient` e *mocks* (`monkeypatch` + `tmp_path`) para validar o comportamento sem depender de ligação à Internet:
+Foram implementados 8 testes unitários e de integração em `backend/tests/test_cleaning.py` e `backend/tests/test_api.py` com `TestClient`, `monkeypatch` e `tmp_path` (sem dependência de rede externa):
 
-- `test_cleaning.py` (4 testes): entrada vazia, remoção de coordenadas inválidas/duplicados, imputação quando todos os campos opcionais faltam sem gerar `NaN`, e mapeamento WMO/limiares de AQI.
-- `test_api.py` (4 testes): `/api/health`, ciclo recolha/cache/`refresh=true`/filtros em `/api/data`, agregação global e filtrada em `/api/stats`, e *fallback* para *stale cache* vs. erro `503`.
+- `test_cleaning.py` (4 testes): entrada vazia, remoção de coordenadas inválidas/duplicados, ausência de `NaN` e preservação de `humidity_pct=None` quando todos os campos opcionais faltam, e mapeamento WMO/limiares de AQI.
+- `test_api.py` (4 testes): `/api/health`, ciclo recolha/cache/`refresh=true`/filtros em `/api/data`, agregação global/regional/pesquisa em `/api/stats`, e *fallback* para *stale-cache* vs. erro `503`.
 
-Executados dentro do contentor com `docker compose exec -T backend pytest -v`, todos passaram (`8 passed`):
+Executados dentro do contentor (`docker compose exec -T backend pytest -v`), todos os 8 testes passaram em `0.47s`:
 
 ```text
 tests/test_api.py::test_health_endpoint PASSED                           [ 12%]
@@ -150,34 +151,49 @@ tests/test_cleaning.py::test_clean_geo_records_empty_input PASSED        [ 62%]
 tests/test_cleaning.py::test_clean_geo_records_drops_invalid_and_duplicates PASSED [ 75%]
 tests/test_cleaning.py::test_clean_geo_records_all_optional_missing_produces_no_nan PASSED [ 87%]
 tests/test_cleaning.py::test_wmo_weather_label_and_air_quality_thresholds PASSED [100%]
-========================= 8 passed, 1 warning in 0.49s =========================
+========================= 8 passed, 1 warning in 0.47s =========================
 ```
 
 # 4. Dificuldades e Conclusões
 
-Durante o desenvolvimento surgiram alguns desafios concretos que contribuíram para amadurecer a solução:
+Durante o desenvolvimento surgiram obstáculos técnicos reais que motivaram revisões concretas:
 
-- **Sincronização de estrutura entre Backend e Frontend**: numa refatoração intermédia do frontend (PR `#10`), os ficheiros JavaScript foram removidos da pasta antiga antes de serem adicionados em `frontend/public/js/`. A revisão cruzada no GitHub detetou o problema antes do *merge*, evitando que a aplicação entrasse em produção sem scripts.
-- **Tratamento de séries vazias em Pandas**: nos testes com todos os valores opcionais ausentes, `series.median()` emitia um `RuntimeWarning: Mean of empty slice` do NumPy. A função `_safe_median` foi corrigida para verificar `series.dropna().empty` antes do cálculo.
-- **Compatibilidade ARM64 na compilação do relatório**: a imagem oficial `pandoc/latex:latest` não publica manifesto para `linux/arm64/v8` (Apple Silicon/OrbStack), obrigando à especificação explícita de `--platform linux/amd64` no `Makefile`.
-- **Reorganização da equipa**: o grupo passou de três para dois elementos a meio do projeto, exigindo a redistribuição das *Issues* no GitHub para manter o equilíbrio de contribuições e revisões cruzadas.
+- **Sincronização de estrutura no PR `#10`**: numa refatoração intermédia do frontend, os ficheiros JavaScript foram removidos da pasta antiga antes de entrarem em `frontend/public/js/`. A revisão cruzada no GitHub detetou o erro antes do *merge*, evitando 404 nos scripts.
+- **Séries vazias e imputação em Pandas**: nos testes com colunas opcionais totalmente nulas, `series.median()` emitia `RuntimeWarning: Mean of empty slice` e a imputação inicial preenchia `humidity_pct` com `0%`. Corrigimos `_safe_median` para verificar `series.dropna().empty` e passámos a manter `humidity_pct` como `None` quando não existem valores válidos.
+- **Alinhamento entre `/api/stats` e frontend**: inicialmente o frontend recalculava médias apenas a partir de `/api/data` e o enquadramento inicial do mapa cortava Funchal e Ponta Delgada. Passámos a consumir `/api/stats` (com suporte a `search`) para os KPIs e gráfico, e aplicámos `fitBounds` no arranque e ao limpar filtros.
+- **Compatibilidade ARM64 na compilação do relatório**: `pandoc/latex:latest` não disponibiliza manifesto `linux/arm64/v8` (Apple Silicon/OrbStack), resolvido com `--platform linux/amd64` no `Makefile`.
+- **Reorganização da equipa**: a redução do grupo de três para dois elementos exigiu redistribuir as *Issues* no GitHub (3 por membro) mantendo o equilíbrio de commits e revisões cruzadas.
 
-Em conclusão, a arquitetura alcançada cumpre todos os requisitos funcionais e de qualidade do Tema 2, oferecendo uma plataforma resiliente, acessível, testada automaticamente e facilmente reprodutível através de Docker Compose.
+Em conclusão, a arquitetura alcançada cumpre integralmente os requisitos do Tema 2 e as extensões opcionais (Reverse Proxy Nginx, `MarkerCluster`, `Chart.js`, acessibilidade WCAG, `pytest`, `healthchecks` e `Makefile`), resultando numa aplicação robusta e facilmente reprodutível.
 
 \newpage
 
 # Anexo: Declaração de Uso de Inteligência Artificial
 
-- **Turma:** TP04 | **Grupo:** g06
+- **Turma:** TP04 | **Grupo:** g6
 - **Membros do Grupo:**
   - Diogo Santos (NMec: 139990)
   - Tomás Ribeiro (NMec: 140400)
 
 1. **Ferramenta(s) utilizada(s):** Gemini (integrado no ambiente de desenvolvimento Antigravity).
-2. **Tarefas apoiadas:** Apoio iterativo na definição da arquitetura Docker Compose e configuração de *Reverse Proxy* Nginx; depuração de limpeza de dados em Pandas e testes automatizados `pytest`; apoio na revisão de acessibilidade/responsividade no frontend; estruturação do `Makefile` e revisão linguística do relatório.
-3. **Excertos de prompts relevantes e justificação crítica (aceites, adaptadas ou rejeitadas):**
-   - **Configuração de CORS e Reverse Proxy Nginx:** A sugestão inicial padrão para APIs FastAPI incluía `allow_origins=["*"]`. Rejeitámos a abertura total e adaptámos a solução para restringir `CORSMiddleware` à variável `ALLOWED_ORIGINS` (`http://localhost:8080`), encaminhando `/api/` através do *Reverse Proxy* Nginx.
-   - **Engenharia de contexto e controlo de fluxo (`AGENTS.md` e revisão cruzada):** Estruturámos o ficheiro `AGENTS.md` na raiz do repositório com convenções de código, limites de segurança e regras do regime de *IA Condicionada*, garantindo desenvolvimento incremental por *feature branches* e revisão manual antes de cada *merge* (o que permitiu intercetar ficheiros JS em falta no PR `#10`).
-   - **Compilação reprodutível do relatório em Apple Silicon:** Quando `docker run pandoc/latex:latest` falhou por ausência de manifesto `arm64`, validámos a adaptação proposta (`--platform linux/amd64` no `Makefile`) e confirmámos a geração correta do PDF.
+2. **Tarefas apoiadas:** Apoio iterativo na arquitetura Docker Compose e Nginx Reverse Proxy; depuração da limpeza Pandas e concorrência na cache; criação de testes `pytest` com *mocks*; revisão de acessibilidade/segurança XSS no frontend; automação do `Makefile` e revisão linguística do relatório.
+3. **Excertos de prompts estruturados e justificação crítica (aceites, adaptadas ou rejeitadas):**
+
+   - **Prompt 1 — Limpeza Pandas e valores em falta (`backend/app/cleaning.py`):**
+     *"Em `cleaning.py`, a função `clean_geo_records` recebe registos da Open-Meteo que podem ter coordenadas inválidas, duplicados ou `humidity_pct` nulo. Como evitar `NaN` em JSON e o `RuntimeWarning: Mean of empty slice` nos testes com colunas vazias?"*
+     - **Decisão crítica (Adaptada / Rejeitada parcialmente):** Aceitámos a validação com `series.dropna().empty` em `_safe_median`, mas **rejeitámos** imputar `0.0` em `humidity_pct` quando toda a série está vazia, pois `0%` de humidade relativa é fisicamente implausível; mantivemos `None` para esse caso e atualizámos `test_cleaning.py`.
+
+   - **Prompt 2 — Construção segura de popups Leaflet (`frontend/public/js/map.js`):**
+     *"No `map.js`, preciso de mostrar nome, região, AQI, PM2.5/PM10 e meteorologia num popup Leaflet a partir do JSON de `/api/data`, sem risco de XSS."*
+     - **Decisão crítica (Rejeitada alternativa / Aceite versão segura):** Rejeitámos a abordagem habitual de *template strings* HTML interpoladas (vulnerável a injeção se a fonte de dados contiver marcação) e implementámos `criarConteudoPopup` exclusivamente com `document.createElement` e `textContent`, combinando com a paleta *Okabe-Ito* para daltonismo.
+
+   - **Prompt 3 — Escrita atómica e concorrência na cache (`backend/app/services.py`):**
+     *"O ficheiro `/data/cache/geo_data.json` é partilhado entre pedidos concorrentes no FastAPI. Como evitar corrupção na escrita e pedidos duplicados à Open-Meteo quando o TTL de 600s expira?"*
+     - **Decisão crítica (Aceite e adaptada):** Adotámos escrita atómica com `tempfile.mkstemp` + `os.replace` no mesmo diretório do volume, *fallback* para `stale-cache` em caso de `httpx.HTTPError`, e acrescentámos `_CACHE_LOCK` (`threading.Lock`) com dupla verificação do TTL antes de contactar a API externa.
+
+   - **Prompt 4 — Compilação PDF em Apple Silicon (`Makefile`):**
+     *"Ao correr `make report` no OrbStack (macOS ARM64), `pandoc/latex:latest` falha com `no matching manifest for linux/arm64/v8`. Como tornar o `Makefile` portátil entre ARM64 e x86_64?"*
+     - **Decisão crítica (Aceite após verificação):** Adicionámos `--platform linux/amd64` ao comando `docker run` no `Makefile` e validámos a geração limpa do PDF (`report/relatorio.pdf`).
+
 4. **Verificação Humana:** O código, as configurações, as análises de dados e o texto submetidos foram integralmente testados, revistos e validados manualmente pelo grupo, garantindo a sua fidelidade aos requisitos técnicos e o seu correto funcionamento.
 5. **Responsabilidade e Autoria:** Os autores declaram que compreendem e dominam a totalidade da solução apresentada, assumindo a integral responsabilidade académica pelo código e conteúdo do relatório, e que nenhuma componente foi gerada em regime *one-shot* não verificado.
