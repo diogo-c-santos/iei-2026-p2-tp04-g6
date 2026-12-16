@@ -58,5 +58,6 @@ class StatsResponse(BaseModel):
     global_avg_temperature_c: float | None = None
     global_min_temperature_c: float | None = None
     global_max_temperature_c: float | None = None
+    global_avg_european_aqi: float | None = None
     air_quality_distribution: dict[str, int]
     by_region: list[RegionStats]

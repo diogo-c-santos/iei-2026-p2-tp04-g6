@@ -106,6 +106,9 @@ def get_stats(
     air_quality: str | None = Query(
         default=None, description="Filtrar por categoria de qualidade do ar"
     ),
+    search: str | None = Query(
+        default=None, description="Pesquisar por nome de localidade ou região"
+    ),
     refresh: bool = Query(
         default=False, description="Forçar atualização na API Open-Meteo"
     ),
@@ -116,6 +119,7 @@ def get_stats(
         payload.get("records", []),
         region=region,
         air_quality=air_quality,
+        search=search,
     )
     stats = compute_stats(filtered)
     return {

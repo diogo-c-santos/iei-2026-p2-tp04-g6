@@ -90,9 +90,10 @@ def clean_geo_records(raw_records: list[dict[str, Any]]) -> list[dict[str, Any]]
     df["wind_speed_kmh"] = df["wind_speed_kmh"].fillna(
         _safe_median(df["wind_speed_kmh"], 0.0)
     ).clip(lower=0.0)
-    df["humidity_pct"] = df["humidity_pct"].fillna(
-        _safe_median(df["humidity_pct"], 0.0)
-    ).clip(lower=0.0, upper=100.0)
+    if not df["humidity_pct"].dropna().empty:
+        df["humidity_pct"] = df["humidity_pct"].fillna(
+            _safe_median(df["humidity_pct"], 0.0)
+        ).clip(lower=0.0, upper=100.0)
 
     df = df.sort_values(by=["region", "name"]).reset_index(drop=True)
 
