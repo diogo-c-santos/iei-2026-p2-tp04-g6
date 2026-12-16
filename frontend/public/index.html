@@ -4,30 +4,138 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard Interativo de Geo-Dados — IEI 2026</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-  <main>
-    <h1>Dashboard Interativo de Geo-Dados — IEI 2026</h1>
-    <p>Estado da API via Reverse Proxy Nginx (<code>/api/health</code>):</p>
-    <pre id="health-status">A verificar...</pre>
+  <a href="#conteudo-principal" class="skip-link">Saltar para o conteúdo principal</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div>
+        <h1>Dashboard Interativo — Meteorologia e Qualidade do Ar</h1>
+        <p class="subtitle">Monitorização georreferenciada em Portugal (Open-Meteo)</p>
+      </div>
+      <span id="fonte-dados" class="source-pill" aria-live="polite">A carregar...</span>
+    </div>
+  </header>
+
+  <main id="conteudo-principal" class="container">
+    <section class="filters-bar" aria-label="Filtros de pesquisa">
+      <div class="filter-group">
+        <label for="filtro-pesquisa">Pesquisar localidade</label>
+        <input
+          type="search"
+          id="filtro-pesquisa"
+          name="search"
+          placeholder="Ex.: Aveiro, Porto, Funchal..."
+          autocomplete="off">
+      </div>
+
+      <div class="filter-group">
+        <label for="filtro-regiao">Região</label>
+        <select id="filtro-regiao" name="region">
+          <option value="">Todas as regiões</option>
+          <option value="Norte">Norte</option>
+          <option value="Centro">Centro</option>
+          <option value="Lisboa">Lisboa</option>
+          <option value="Alentejo">Alentejo</option>
+          <option value="Algarve">Algarve</option>
+          <option value="Ilhas">Ilhas</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="filtro-qualidade">Qualidade do Ar</label>
+        <select id="filtro-qualidade" name="air_quality">
+          <option value="">Todos os níveis</option>
+          <option value="Boa">Boa (AQI ≤ 40)</option>
+          <option value="Moderada">Moderada (41–60)</option>
+          <option value="Fraca">Fraca (&gt; 60)</option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="tipo-metrica">Vista do Gráfico</label>
+        <select id="tipo-metrica" name="metrica">
+          <option value="aqi_regiao">AQI Europeu Médio por Região</option>
+          <option value="temp_regiao">Temperatura Média (°C) por Região</option>
+          <option value="contagem_qualidade">Localidades por Qualidade do Ar</option>
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button type="button" id="btn-limpar" class="btn-secondary">Limpar filtros</button>
+      </div>
+
+      <div id="estado-filtro" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+    </section>
+
+    <div id="alerta-erro" class="error-banner" role="alert" hidden></div>
+
+    <section class="kpi-grid" aria-label="Indicadores resumo">
+      <article class="kpi-card">
+        <h2>Localidades Visíveis</h2>
+        <p id="kpi-total" class="kpi-value">—</p>
+      </article>
+      <article class="kpi-card">
+        <h2>Temperatura Média</h2>
+        <p id="kpi-temp" class="kpi-value">—</p>
+      </article>
+      <article class="kpi-card">
+        <h2>AQI Europeu Médio</h2>
+        <p id="kpi-aqi" class="kpi-value">—</p>
+      </article>
+    </section>
+
+    <div class="dashboard-grid">
+      <section class="card map-section" aria-labelledby="titulo-mapa">
+        <div class="card-header">
+          <h2 id="titulo-mapa">Mapa Geográfico</h2>
+          <ul class="map-legend" aria-label="Legenda da qualidade do ar">
+            <li><span class="dot dot-boa" aria-hidden="true"></span> Boa</li>
+            <li><span class="dot dot-moderada" aria-hidden="true"></span> Moderada</li>
+            <li><span class="dot dot-fraca" aria-hidden="true"></span> Fraca</li>
+          </ul>
+        </div>
+        <div id="map" role="region" aria-label="Mapa interativo de meteorologia e qualidade do ar"></div>
+      </section>
+
+      <aside class="card chart-section" aria-labelledby="titulo-grafico">
+        <h2 id="titulo-grafico">Análise Estatística</h2>
+        <p id="chart-empty" class="empty-msg" hidden>Nenhuma localidade encontrada para os filtros selecionados.</p>
+
+        <div class="chart-wrapper">
+          <canvas id="statsChart" role="img" aria-label="Gráfico estatístico dos dados georreferenciados"></canvas>
+        </div>
+
+        <details class="accessible-table-details">
+          <summary>Ver dados do gráfico em tabela</summary>
+          <div class="table-scroll">
+            <table>
+              <caption class="sr-only">Dados agregados representados no gráfico</caption>
+              <thead>
+                <tr>
+                  <th scope="col" id="th-grupo">Região</th>
+                  <th scope="col">Localidades</th>
+                  <th scope="col" id="th-valor">Média</th>
+                </tr>
+              </thead>
+              <tbody id="tabela-acessivel-body"></tbody>
+            </table>
+          </div>
+        </details>
+      </aside>
+    </div>
   </main>
 
-  <script>
-    async function checkHealth() {
-      const output = document.getElementById("health-status");
-      try {
-        const response = await fetch("/api/health");
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
-        }
-        const data = await response.json();
-        output.textContent = JSON.stringify(data, null, 2);
-      } catch (error) {
-        output.textContent = `Erro ao contactar API: ${error.message}`;
-      }
-    }
-
-    checkHealth();
-  </script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/chart.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>
