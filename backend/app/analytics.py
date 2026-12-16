@@ -64,6 +64,7 @@ def compute_stats(records: list[dict[str, Any]]) -> dict[str, Any]:
             "global_avg_temperature_c": None,
             "global_min_temperature_c": None,
             "global_max_temperature_c": None,
+            "global_avg_european_aqi": None,
             "air_quality_distribution": {},
             "by_region": [],
         }
@@ -93,6 +94,7 @@ def compute_stats(records: list[dict[str, Any]]) -> dict[str, Any]:
         "global_avg_temperature_c": round(float(df["temperature_c"].mean()), 1),
         "global_min_temperature_c": round(float(df["temperature_c"].min()), 1),
         "global_max_temperature_c": round(float(df["temperature_c"].max()), 1),
+        "global_avg_european_aqi": _optional_mean(df["european_aqi"], 1),
         "air_quality_distribution": aq_counts,
         "by_region": by_region,
     }

@@ -142,6 +142,7 @@ def test_stats_endpoint(monkeypatch: Any, tmp_path: Path) -> None:
     assert body["global_avg_temperature_c"] == 15.0
     assert body["global_min_temperature_c"] == 13.0
     assert body["global_max_temperature_c"] == 17.0
+    assert body["global_avg_european_aqi"] == 50.7
     assert body["air_quality_distribution"] == {"Boa": 1, "Moderada": 1, "Fraca": 1}
     assert len(body["by_region"]) == 3
 
@@ -151,6 +152,11 @@ def test_stats_endpoint(monkeypatch: Any, tmp_path: Path) -> None:
     assert filtered_body["total_locations"] == 1
     assert filtered_body["by_region"][0]["region"] == "Norte"
     assert filtered_body["by_region"][0]["avg_temperature_c"] == 13.0
+
+    resp_search = client.get("/api/stats?search=avei")
+    assert resp_search.status_code == 200
+    assert resp_search.json()["total_locations"] == 1
+    assert resp_search.json()["by_region"][0]["region"] == "Centro"
 
 
 def test_upstream_failure_uses_stale_cache_or_returns_503(

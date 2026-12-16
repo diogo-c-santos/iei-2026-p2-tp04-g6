@@ -117,6 +117,6 @@ function atualizarMapa(dados, ajustarZoom = false) {
   clusterGroup.addLayers(marcadores);
 
   if (ajustarZoom && marcadores.length > 0) {
-    map.fitBounds(clusterGroup.getBounds(), { padding: [35, 35], maxZoom: 11 });
+    map.fitBounds(clusterGroup.getBounds(), { padding: [30, 30], maxZoom: 11 });
   }
 }

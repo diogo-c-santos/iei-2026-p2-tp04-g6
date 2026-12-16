@@ -107,7 +107,7 @@ def test_clean_geo_records_all_optional_missing_produces_no_nan() -> None:
     rec = cleaned[0]
     assert rec["precipitation_mm"] == 0.0
     assert rec["wind_speed_kmh"] == 0.0
-    assert rec["humidity_pct"] == 0
+    assert rec["humidity_pct"] is None
     assert rec["european_aqi"] is None
     assert rec["pm2_5"] is None
     assert rec["air_quality_category"] == "Desconhecida"

@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -16,6 +17,7 @@ from app.locations import PORTUGAL_LOCATIONS
 WEATHER_API_URL = "https://api.open-meteo.com/v1/forecast"
 AIR_QUALITY_API_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
 CACHE_FILENAME = "geo_data.json"
+_CACHE_LOCK = threading.Lock()
 
 
 def _normalize_batch_response(data: Any) -> list[dict[str, Any]]:
@@ -147,25 +149,31 @@ def get_geo_data(
         if cached is not None:
             return {**cached, "source": "cache"}
 
-    try:
-        raw_records = fetch_open_meteo_raw()
-    except httpx.HTTPError:
-        stale = load_cache(cache_file, ttl_seconds=ttl_seconds, allow_stale=True)
-        if stale is not None:
-            return {**stale, "source": "stale-cache"}
-        raise
+    with _CACHE_LOCK:
+        if not force_refresh:
+            cached = load_cache(cache_file, ttl_seconds=ttl_seconds, allow_stale=False)
+            if cached is not None:
+                return {**cached, "source": "cache"}
 
-    records = clean_geo_records(raw_records)
-    now_ts = time.time()
-    payload: dict[str, Any] = {
-        "fetched_at": now_ts,
-        "fetched_at_iso": datetime.fromtimestamp(now_ts, tz=timezone.utc).isoformat(),
-        "count": len(records),
-        "source": "open-meteo",
-        "records": records,
-    }
-    save_cache(cache_file, payload)
-    return payload
+        try:
+            raw_records = fetch_open_meteo_raw()
+        except httpx.HTTPError:
+            stale = load_cache(cache_file, ttl_seconds=ttl_seconds, allow_stale=True)
+            if stale is not None:
+                return {**stale, "source": "stale-cache"}
+            raise
+
+        records = clean_geo_records(raw_records)
+        now_ts = time.time()
+        payload: dict[str, Any] = {
+            "fetched_at": now_ts,
+            "fetched_at_iso": datetime.fromtimestamp(now_ts, tz=timezone.utc).isoformat(),
+            "count": len(records),
+            "source": "open-meteo",
+            "records": records,
+        }
+        save_cache(cache_file, payload)
+        return payload
 
 
 def get_cache_status(
