@@ -2,8 +2,6 @@
 
 IEI 2026 — Universidade de Aveiro | Projeto 02, **Tema 2**: Dashboard web em Docker Compose para visualização de dados meteorológicos e de qualidade do ar (API **Open-Meteo**) num mapa interativo.
 
-> **Estado**: Estrutura base inicializada; os serviços estão a ser desenvolvidos de forma incremental por *feature branches* e Pull Requests.
-
 ## Arquitetura
 
 - **Backend (`backend/`)**: `Python` + `FastAPI` + `Pandas` — consulta a API Open-Meteo, limpa registos inválidos/em falta, mantém cache JSON num volume Docker e expõe `/api/health`, `/api/data` (com filtros) e `/api/stats`.
@@ -30,18 +28,22 @@ iei-2026-p2-tp04-g6/
    git clone git@github.com:diogo-c-santos/iei-2026-p2-tp04-g6.git
    cd iei-2026-p2-tp04-g6
    ```
-2. Iniciar os contentores (quando os serviços estiverem implementados):
+2. Iniciar os contentores (`make up` ou `docker compose up -d --build`):
    ```bash
-   docker compose up --build
+   docker compose up -d --build
    ```
-3. Abrir `http://localhost:8080` (API em `http://localhost:8080/api/data`).
-4. Correr testes do backend:
+3. Abrir `http://localhost:8080` (API em `http://localhost:8080/api/data` e `http://localhost:8080/api/stats`).
+4. Correr testes automatizados do backend (`make test`):
    ```bash
-   docker compose exec backend pytest
+   docker compose exec backend pytest -v
    ```
 5. Compilar o relatório técnico em PDF (`report/relatorio.pdf`):
    ```bash
    make report
+   ```
+6. Parar os contentores (`make down`):
+   ```bash
+   docker compose down
    ```
 
 ## Equipa (TP04 — Grupo 6)
